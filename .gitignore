@@ -2,3 +2,7 @@
 Thumbs.db
 *.log
 node_modules/
+
+# Keep university lecture slides local and out of the public GitHub repo
+Lecture Slides/
+*.pptx
