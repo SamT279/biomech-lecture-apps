@@ -1,0 +1,10 @@
+{
+  "name": "cccu-biomech-lecture-apps",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-build interactive biomechanics teaching apps for Canterbury Christ Church University (CCCU).",
+  "scripts": {
+    "test": "node --test"
+  }
+}

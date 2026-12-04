@@ -1,0 +1,79 @@
+/* ==========================================================================
+   CCCU Biomechanics Interactive Suite — Design Tokens
+   Light-first high-contrast scientific theme + CCCU Navy/Gold + Okabe-Ito
+   ========================================================================== */
+
+:root {
+  /* Brand accents (Canterbury Christ Church University inspired) */
+  --cccu-navy: #003366;
+  --cccu-navy-dark: #002244;
+  --cccu-navy-soft: #E8F0F8;
+  --cccu-gold: #C59B27;
+  --cccu-gold-text: #7D5E00;
+  --cccu-gold-soft: #FDF6E3;
+
+  /* Light-first scientific surfaces */
+  --bg-page: #F6F8FB;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --border-subtle: #CBD5E1;
+  --border-strong: #94A3B8;
+
+  /* Typography ink (WCAG AA+ contrast) */
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #52627A;
+
+  /* Okabe-Ito colourblind-safe data series palette */
+  --series-blue: #0072B2;
+  --series-vermilion: #D55E00;
+  --series-green: #009E73;
+  --series-amber: #E69F00;
+  --series-purple: #CC79A7;
+  --series-sky: #56B4E9;
+  --series-neutral: #334155;
+
+  /* Semantic alerts */
+  --status-good-bg: #ECFDF5;
+  --status-good-border: #009E73;
+  --status-good-ink: #065F46;
+  --status-warn-bg: #FFFBEB;
+  --status-warn-border: #D97706;
+  --status-warn-ink: #92400E;
+  --status-alert-bg: #FEF2F2;
+  --status-alert-border: #D55E00;
+  --status-alert-ink: #9A3412;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-scale: 1;
+
+  --text-xs: calc(0.75rem * var(--font-scale));
+  --text-sm: calc(0.875rem * var(--font-scale));
+  --text-base: calc(0.95rem * var(--font-scale));
+  --text-lg: calc(1.125rem * var(--font-scale));
+  --text-xl: calc(1.375rem * var(--font-scale));
+  --text-2xl: calc(1.75rem * var(--font-scale));
+
+  /* Layout & elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --sidebar-width: 340px;
+  --focus-ring: 0 0 0 3px rgba(0, 51, 102, 0.35);
+}
+
+/* Projector Mode: larger readable typography & spacing for lecture theatres */
+body.projector-mode {
+  --font-scale: 1.2;
+  --sidebar-width: 390px;
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCCU Biomechanics Interactive Teaching Suite</title>
+  <link rel="stylesheet" href="./shared/css/tokens.css">
+  <link rel="stylesheet" href="./shared/css/base.css">
+  <link rel="stylesheet" href="./shared/css/launcher.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">Canterbury Christ Church University · Sport &amp; Exercise Science</div>
+          <h1 class="app-header__title">Interactive Biomechanics Lecture &amp; Pre-Lab Suite</h1>
+        </div>
+      </div>
+      <div class="app-header__actions">
+        <span class="header-btn" style="cursor:default;opacity:0.9;">Zero-CDN · Static · Blackboard Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="launcher-container">
+    <section class="launcher-hero" aria-label="Suite overview and base URL configuration">
+      <div>
+        <div class="launcher-hero__eyebrow">Live Lectures · Pre-Lab Sandboxes · VLE Embeds</div>
+        <h2 class="launcher-hero__title">Instant-load biomechanics apps for projectors and student phones</h2>
+        <p class="launcher-hero__desc">
+          Each module runs 100% client-side with real biomechanical physics, colourblind-safe plots, a Core / Advanced toggle (Levels 4–MSc), and one-click Projector Mode. Grab a slide-ready QR code or Blackboard iframe snippet below.
+        </p>
+      </div>
+
+      <div class="base-url-box">
+        <label class="base-url-box__label" for="base-url-input">Public Hosting Base URL (for QR &amp; Blackboard Embeds)</label>
+        <div class="base-url-box__row">
+          <input id="base-url-input" class="text-input tabular" type="url" placeholder="https://username.github.io/biomech-lecture-apps/">
+          <button id="reset-base-url" type="button" class="btn btn--secondary btn--sm">Auto</button>
+        </div>
+        <p class="base-url-box__hint">
+          Auto-detected when deployed to GitHub Pages. While previewing locally, paste your GitHub Pages URL here to generate live QR codes for slides.
+        </p>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Available Modules</h2>
+    <section id="live-modules-grid" class="module-grid" aria-label="Available interactive modules"></section>
+
+    <h2 id="planned-heading" class="section-heading" hidden>Roadmap — Next Modules</h2>
+    <section id="planned-modules-grid" class="module-grid" aria-label="Planned biomechanics modules" hidden></section>
+
+    <footer class="launcher-footer">
+      <span>CCCU Sport &amp; Exercise Science Biomechanics · UK English &amp; SI Units (g = 9.81 m·s⁻²)</span>
+      <span>All CSV uploads stay 100% local in the student's browser.</span>
+    </footer>
+  </main>
+
+  <script type="module" src="./shared/js/launcher.js"></script>
+</body>
+</html>

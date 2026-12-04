@@ -1,0 +1,77 @@
+[
+  {
+    "id": "cmj-impulse",
+    "title": "Force–Time & Impulse–Momentum Explorer (CMJ)",
+    "shortTitle": "CMJ Force–Time Explorer",
+    "path": "apps/cmj-impulse/",
+    "status": "live",
+    "levels": ["Level 4", "Level 5", "Level 6", "MSc"],
+    "category": "Kinetics & Force Plates",
+    "summary": "Explore countermovement jump vertical GRF, phase detection, weighing errors, landing tuck effects, and impulse–momentum vs. flight-time jump height — with built-in Kistler CSV support.",
+    "highlights": [
+      "Core (4 phases) & Advanced (6 phases — McMahon et al., 2018)",
+      "Live weighing BW offset & landing-tuck traps",
+      "Built-in 1000 Hz Kistler sample & browser-local CSV loader"
+    ]
+  },
+  {
+    "id": "signal-filtering",
+    "title": "Signal Processing & Filtering Sandbox",
+    "shortTitle": "Filtering & Residual Sandbox",
+    "path": "apps/signal-filtering/",
+    "status": "live",
+    "levels": ["Level 5", "Level 6", "MSc"],
+    "category": "Signal Processing",
+    "summary": "Compare raw vs. zero-lag dual-pass Butterworth filtering across cutoff frequencies and filter orders, and select optimal cutoff using Winter's residual analysis.",
+    "highlights": [
+      "Dual-pass zero-lag Butterworth with Winter cutoff correction",
+      "Interactive residual RMS plot & noise asymptote tangent",
+      "Phase-shift comparison (single-pass vs. zero-lag)"
+    ]
+  },
+  {
+    "id": "joint-moments",
+    "title": "Joint Moments & Free-Body Simulator",
+    "shortTitle": "Joint Moments Simulator",
+    "path": "apps/joint-moments/",
+    "status": "live",
+    "levels": ["Level 4", "Level 5", "Level 6"],
+    "category": "Inverse Dynamics & Statics",
+    "summary": "Manipulate posture, load position, and segment angles in squat, deadlift, and biceps curl models to visualise moment arms, joint torques, and internal muscle forces.",
+    "highlights": [
+      "Interactive 2D anatomical free-body vector canvas",
+      "Live moment arm geometry & internal muscle force solver",
+      "Squat, deadlift, and elbow flexion presets"
+    ]
+  },
+  {
+    "id": "emg-pipeline",
+    "title": "EMG Processing Pipeline Stepper",
+    "shortTitle": "EMG Pipeline Stepper",
+    "path": "apps/emg-pipeline/",
+    "status": "live",
+    "levels": ["Level 5", "Level 6", "MSc"],
+    "category": "Neuromuscular / EMG",
+    "summary": "Step stage-by-stage from raw surface EMG through DC offset removal, bandpass filtering, rectification, linear envelope, and %MVC normalisation with 50 Hz UK mains & motion-artefact toggles.",
+    "highlights": [
+      "Stage-by-stage signal inspection",
+      "50 Hz UK mains interference & cable-sway artefact toggles",
+      "RMS vs. Butterworth linear envelope comparison"
+    ]
+  },
+  {
+    "id": "projectile-mechanics",
+    "title": "Projectile Motion & Release Mechanics",
+    "shortTitle": "Projectile Mechanics",
+    "path": "apps/projectile-mechanics/",
+    "status": "live",
+    "levels": ["Level 4", "Level 5"],
+    "category": "Kinematics",
+    "summary": "Investigate release velocity, angle, and height interactions in shot put, long jump, and basketball free throws — showing why the optimal release angle is below 45° when releasing above landing height.",
+    "highlights": [
+      "Overlay multiple trajectories for direct comparison",
+      "Sensitivity of range to speed vs. angle vs. height",
+      "Optional aerodynamic drag comparison"
+    ]
+  }
+]

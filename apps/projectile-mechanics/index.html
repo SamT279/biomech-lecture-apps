@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projectile Motion &amp; Release Mechanics · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./projectile-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Kinematics &amp; Flight</div>
+          <h1 class="app-header__title">Projectile Motion &amp; Release Mechanics</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L4–5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="Release mechanics controls">
+      <div class="control-section">
+        <h2 class="control-section__heading">Release Conditions</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-speed">
+            <span>Release Speed (v₀)</span>
+            <span class="control-value" id="val-speed">13.5 m·s⁻¹</span>
+          </label>
+          <input id="ctrl-speed" type="range" min="4" max="45" step="0.5" value="13.5">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-angle">
+            <span>Release Angle (θ)</span>
+            <span class="control-value" id="val-angle">42.0°</span>
+          </label>
+          <input id="ctrl-angle" type="range" min="5" max="80" step="0.5" value="42">
+          <div class="pin-actions">
+            <button type="button" id="btn-snap-opt" class="btn btn--secondary btn--sm">Snap to Optimal θ</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-h0">
+            <span>Release Height (h₀)</span>
+            <span class="control-value" id="val-h0">2.10 m</span>
+          </label>
+          <input id="ctrl-h0" type="range" min="0" max="3.0" step="0.05" value="2.1">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-drag" type="checkbox">
+            <span>Compare aerodynamic drag (RK4)</span>
+          </label>
+          <div class="control-hint">Overlays real air resistance directly against the ideal vacuum parabola.</div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Overlay Comparisons</h2>
+        <div class="control-hint">Pin up to 3 trajectories to compare angles, speeds, or release heights side by side.</div>
+        <div class="pin-actions">
+          <button type="button" id="btn-pin" class="btn btn--sm">Pin Current Shot</button>
+          <button type="button" id="btn-clear-pins" class="btn btn--secondary btn--sm">Clear Pins</button>
+        </div>
+        <div id="pinned-list" class="pinned-list"></div>
+      </div>
+
+      <!-- Advanced Aerodynamics & Target Height -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Target &amp; Aerodynamics (Advanced)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-hland">
+            <span>Landing / Target Height</span>
+            <span class="control-value" id="val-hland">0.00 m</span>
+          </label>
+          <input id="ctrl-hland" type="range" min="0" max="3.2" step="0.05" value="0">
+          <div class="control-hint">Set &gt; 0 m for basketball hoop (3.05 m) or long-jump landing CoM (0.55 m).</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-mass">
+            <span>Projectile Mass</span>
+            <span class="control-value" id="val-mass">7.26 kg</span>
+          </label>
+          <input id="ctrl-mass" type="range" min="0.005" max="8.0" step="0.005" value="7.26">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-cd">
+            <span>Drag Coefficient (C<sub>d</sub>)</span>
+            <span class="control-value" id="val-cd">0.47</span>
+          </label>
+          <input id="ctrl-cd" type="range" min="0.10" max="0.80" step="0.01" value="0.47">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-area">
+            <span>Cross-Sectional Area (A)</span>
+            <span class="control-value" id="val-area">113 cm²</span>
+          </label>
+          <input id="ctrl-area" type="range" min="15" max="420" step="5" value="113">
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Projectile trajectories and kinematic metrics">
+      <!-- Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="proj-toolbar">
+          <div class="preset-strip" role="group" aria-label="Sport projectile presets">
+            <span class="proj-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="shotput" aria-pressed="true">1. Shot Put (h₀ = 2.1 m)</button>
+            <button type="button" class="preset-btn" data-preset="longjump" aria-pressed="false">2. Long Jump CoM</button>
+            <button type="button" class="preset-btn" data-preset="basketball" aria-pressed="false">3. Basketball Free Throw</button>
+            <button type="button" class="preset-btn" data-preset="football" aria-pressed="false">4. Football Kick (Drag)</button>
+            <button type="button" class="preset-btn" data-preset="shuttlecock" aria-pressed="false">5. Shuttlecock Clear (Extreme Drag)</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label" id="kpi-range-lbl">Horizontal Range</div>
+          <div class="kpi-card__value" id="kpi-range">20.53 m</div>
+          <div class="kpi-card__sub" id="kpi-range-sub">Vacuum model</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Optimal Release Angle</div>
+          <div class="kpi-card__value" id="kpi-opt">42.1°</div>
+          <div class="kpi-card__sub" id="kpi-opt-sub">Below 45° because h₀ &gt; h_land</div>
+        </div>
+        <div class="kpi-card kpi-card--amber">
+          <div class="kpi-card__label">Apex Height</div>
+          <div class="kpi-card__value" id="kpi-apex">6.26 m</div>
+          <div class="kpi-card__sub" id="kpi-flight-sub">Flight time: 2.05 s</div>
+        </div>
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Impact Speed &amp; Angle</div>
+          <div class="kpi-card__value" id="kpi-impact">14.9 m·s⁻¹</div>
+          <div class="kpi-card__sub" id="kpi-impact-sub">Entry angle: 47.9°</div>
+        </div>
+      </div>
+
+      <!-- Main Trajectory Chart -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Flight Trajectory — Vertical Height vs. Horizontal Distance</h2>
+            <p class="card__subtitle">Hover or scrub horizontally to inspect projectile height at any distance. Pin shots to overlay comparisons.</p>
+          </div>
+          <div class="chart-legend" id="traj-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Vacuum Parabola</span>
+            <span class="legend-item" id="legend-drag" hidden><span class="legend-swatch" style="background:var(--series-vermilion);"></span>With Air Drag (RK4)</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+          <canvas id="chart-traj" aria-label="Projectile vertical height versus horizontal distance"></canvas>
+        </div>
+      </article>
+
+      <!-- Advanced Split: Range vs. Angle Sweep + Sensitivity Table -->
+      <div class="adv-split advanced-only--grid advanced-only">
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title">Range vs. Release Angle Curve</h2>
+              <p class="card__subtitle">Notice how flat the peak is near θ_opt (±3° barely changes range).</p>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-angle-sweep" aria-label="Horizontal range versus release angle"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">Release Sensitivity Analysis</h2>
+              <p class="card__subtitle">Which release variable gives the biggest distance gain?</p>
+            </div>
+          </div>
+          <table class="sens-table">
+            <thead>
+              <tr>
+                <th>Intervention</th>
+                <th class="num">Range Gain</th>
+                <th class="num">% Change</th>
+              </tr>
+            </thead>
+            <tbody id="sens-body"></tbody>
+          </table>
+          <div class="formula-row">
+            <span class="formula-chip">θ_opt = atan(v₀ / √(v₀² + 2g·Δh))</span>
+            <span class="formula-chip">F_drag = ½ ρ C_d A v²</span>
+            <span class="formula-chip">g = 9.81 m·s⁻²</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Predict -> Reveal Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./projectile-app.js"></script>
+</body>
+</html>

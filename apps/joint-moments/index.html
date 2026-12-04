@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joint Moments &amp; Free-Body Simulator · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./moments-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Inverse Dynamics &amp; Statics</div>
+          <h1 class="app-header__title">Joint Moments &amp; Free-Body Simulator</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L4–5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="Exercise posture and load controls">
+      <div class="control-section">
+        <h2 class="control-section__heading">Exercise Model</h2>
+        <div class="exercise-tabs" role="group" aria-label="Select exercise model">
+          <button type="button" class="exercise-tab" data-exercise="biceps-curl" aria-pressed="true">Biceps Curl</button>
+          <button type="button" class="exercise-tab" data-exercise="squat" aria-pressed="false">Back Squat</button>
+          <button type="button" class="exercise-tab" data-exercise="deadlift" aria-pressed="false">Deadlift</button>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-load">
+            <span id="lbl-load">Dumbbell Mass</span>
+            <span class="control-value" id="val-load">10 kg</span>
+          </label>
+          <input id="ctrl-load" type="range" min="0" max="40" step="1" value="10">
+          <div class="control-hint">External weight = <span id="val-load-n" class="tabular">98.1 N</span></div>
+        </div>
+      </div>
+
+      <!-- Biceps Curl Posture Controls -->
+      <div id="controls-curl" class="control-section">
+        <h2 class="control-section__heading">Elbow Geometry</h2>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-elbow">
+            <span>Elbow Flexion Angle</span>
+            <span class="control-value" id="val-elbow">90°</span>
+          </label>
+          <input id="ctrl-elbow" type="range" min="10" max="140" step="1" value="90">
+          <div class="control-hint">0° = hanging straight down · 90° = forearm horizontal.</div>
+        </div>
+      </div>
+
+      <!-- Back Squat Posture Controls -->
+      <div id="controls-squat" class="control-section" hidden>
+        <h2 class="control-section__heading">Squat Posture</h2>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-knee">
+            <span>Knee Flexion Angle</span>
+            <span class="control-value" id="val-knee">95°</span>
+          </label>
+          <input id="ctrl-knee" type="range" min="15" max="130" step="1" value="95">
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-trunk-squat">
+            <span>Forward Trunk Lean</span>
+            <span class="control-value" id="val-trunk-squat">32°</span>
+          </label>
+          <input id="ctrl-trunk-squat" type="range" min="10" max="60" step="1" value="32">
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-shin">
+            <span>Shin Dorsiflexion (Knee Travel)</span>
+            <span class="control-value" id="val-shin">22°</span>
+          </label>
+          <input id="ctrl-shin" type="range" min="4" max="38" step="1" value="22">
+          <div class="control-hint">Higher shin angle shifts knees forward; lower shin angle pushes hips back.</div>
+        </div>
+      </div>
+
+      <!-- Deadlift Posture Controls -->
+      <div id="controls-deadlift" class="control-section" hidden>
+        <h2 class="control-section__heading">Lifting Posture &amp; Load Position</h2>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-trunk-dl">
+            <span>Forward Trunk Angle</span>
+            <span class="control-value" id="val-trunk-dl">55°</span>
+          </label>
+          <input id="ctrl-trunk-dl" type="range" min="15" max="82" step="1" value="55">
+          <div class="control-hint">0° = vertical upright · 80° = nearly horizontal back.</div>
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-bar-offset">
+            <span>Bar Distance Forward of Shoulders</span>
+            <span class="control-value" id="val-bar-offset">4 cm</span>
+          </label>
+          <input id="ctrl-bar-offset" type="range" min="0" max="28" step="1" value="4">
+          <div class="control-hint">Simulates letting the barbell or box drift forward away from the shins.</div>
+        </div>
+      </div>
+
+      <!-- Visual Overlays -->
+      <div class="control-section">
+        <h2 class="control-section__heading">Diagram Overlays</h2>
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-show-arms" type="checkbox" checked>
+            <span>Show horizontal moment arms</span>
+          </label>
+        </div>
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-show-vectors" type="checkbox" checked>
+            <span>Show force vectors &amp; torque arcs</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Advanced Anthropometry & Muscle Lever Arms -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Anthropometry &amp; Internal Levers (Advanced)</h2>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-body-mass">
+            <span>Athlete Body Mass</span>
+            <span class="control-value" id="val-body-mass">75 kg</span>
+          </label>
+          <input id="ctrl-body-mass" type="range" min="45" max="120" step="1" value="75">
+        </div>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-stature">
+            <span>Athlete Stature</span>
+            <span class="control-value" id="val-stature">1.75 m</span>
+          </label>
+          <input id="ctrl-stature" type="range" min="1.50" max="2.05" step="0.01" value="1.75">
+        </div>
+        <div id="adv-lever-wrap" class="control-group">
+          <label class="control-label" for="ctrl-muscle-arm">
+            <span id="lbl-muscle-arm">Biceps Insertion Distance</span>
+            <span class="control-value" id="val-muscle-arm">4.5 cm</span>
+          </label>
+          <input id="ctrl-muscle-arm" type="range" min="3.0" max="7.5" step="0.1" value="4.5">
+          <div class="control-hint">Adjusts internal muscle moment arm to explore anatomical leverage sensitivity.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Free-body diagram, joint torque KPIs, and sensitivity plot">
+      <!-- Lecture Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="moments-toolbar">
+          <div class="preset-strip" role="group" aria-label="Lecture scenario presets">
+            <span class="moments-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="curl-90" aria-pressed="true">1. Biceps Curl (90° Lever)</button>
+            <button type="button" class="preset-btn" data-preset="squat-highbar" aria-pressed="false">2. Upright High-Bar Squat</button>
+            <button type="button" class="preset-btn" data-preset="squat-lowbar" aria-pressed="false">3. Hip-Dominant Low-Bar</button>
+            <button type="button" class="preset-btn" data-preset="deadlift-close" aria-pressed="false">4. Safe Close-Bar Lift</button>
+            <button type="button" class="preset-btn" data-preset="deadlift-far" aria-pressed="false">5. Far-Bar Stoop Lift (L5/S1)</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar (dynamically labelled per exercise) -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label" id="kpi1-label">External Elbow Moment</div>
+          <div class="kpi-card__value" id="kpi1-val">36.7 N·m</div>
+          <div class="kpi-card__sub" id="kpi1-sub">Load + forearm weight</div>
+        </div>
+        <div class="kpi-card kpi-card--purple">
+          <div class="kpi-card__label" id="kpi2-label">Internal Biceps Force</div>
+          <div class="kpi-card__value" id="kpi2-val">821 N</div>
+          <div class="kpi-card__sub" id="kpi2-sub">8.4× dumbbell weight!</div>
+        </div>
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label" id="kpi3-label">Load Moment Arm</div>
+          <div class="kpi-card__value" id="kpi3-val">0.350 m</div>
+          <div class="kpi-card__sub" id="kpi3-sub">Muscle arm: 0.045 m</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label" id="kpi4-label">Mechanical Advantage</div>
+          <div class="kpi-card__value" id="kpi4-val">0.13</div>
+          <div class="kpi-card__sub" id="kpi4-sub">3rd-class lever (speed &amp; ROM)</div>
+        </div>
+      </div>
+
+      <!-- Visual Stage: 2D Free-Body Diagram + Live Sensitivity Curve -->
+      <div class="stage-visual-grid">
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title" id="diagram-title">2D Sagittal Free-Body Diagram — Biceps Curl</h2>
+              <p class="card__subtitle" id="diagram-subtitle">True 1:1 geometric scale (metres). Watch horizontal moment arms change with posture.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-vermilion);"></span>External Load</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-purple);"></span>Muscle Force</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Moment Arm</span>
+            </div>
+          </div>
+          <div class="diagram-wrap">
+            <canvas id="canvas-fbd" aria-label="Interactive 2D biomechanical free-body diagram"></canvas>
+          </div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title" id="sweep-title">Joint Moment vs. Elbow Flexion Angle</h2>
+              <p class="card__subtitle" id="sweep-subtitle">Live marker tracks your current posture along the full range of motion.</p>
+            </div>
+          </div>
+          <div class="sweep-wrap">
+            <canvas id="chart-sweep" aria-label="Joint moment sensitivity curve"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <!-- Predict -> Reveal Classroom Discussion Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+
+      <!-- Advanced Static Equilibrium & Force Breakdown Table -->
+      <section class="card advanced-only" aria-label="Static equilibrium accounting">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Free-Body Static Equilibrium &amp; Force Breakdown (Advanced)</h2>
+            <p class="card__subtitle">Winter (2009) anthropometric segment masses &amp; lengths scaled to athlete mass and stature.</p>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="accounting-table">
+            <thead>
+              <tr>
+                <th>Quantity</th>
+                <th class="num">Value</th>
+                <th>Biomechanical Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="accounting-body"></tbody>
+          </table>
+        </div>
+        <div class="formula-row">
+          <span class="formula-chip">ΣM_joint = 0 ⇒ F_muscle · d_muscle = Σ(W_i · d_i)</span>
+          <span class="formula-chip">MA = d_muscle / d_load</span>
+          <span class="formula-chip">F_comp = F_es + W_upper · cos(θ)</span>
+          <span class="formula-chip">g = 9.81 m·s⁻²</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./moments-app.js"></script>
+</body>
+</html>

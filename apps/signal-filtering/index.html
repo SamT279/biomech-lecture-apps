@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signal Processing &amp; Filtering Sandbox · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./filtering-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Signal Processing</div>
+          <h1 class="app-header__title">Signal Processing &amp; Filtering Sandbox (Butterworth &amp; Winter Residual)</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L4–5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="Filter and signal controls">
+      <div id="csv-source-banner" class="source-banner" hidden>
+        <span id="csv-source-label"><strong>CSV Loaded</strong></span>
+        <button type="button" id="btn-back-synthetic" class="btn btn--secondary btn--sm">Return to Synthetic</button>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Low-Pass Butterworth Filter</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-cutoff">
+            <span>Cutoff Frequency (f<sub>c</sub>)</span>
+            <span class="control-value" id="val-cutoff">6.0 Hz</span>
+          </label>
+          <input id="ctrl-cutoff" type="range" min="1" max="25" step="0.5" value="6">
+          <div class="snap-row">
+            <button type="button" id="btn-snap-optimal" class="btn btn--secondary btn--sm">Snap to Winter Optimal f<sub>c</sub></button>
+          </div>
+        </div>
+
+        <div id="noise-control-wrap" class="control-group">
+          <label class="control-label" for="ctrl-noise">
+            <span>Measurement Noise (SD)</span>
+            <span class="control-value" id="val-noise">1.4 deg</span>
+          </label>
+          <input id="ctrl-noise" type="range" min="0" max="5" step="0.1" value="1.4">
+          <div class="control-hint">Simulates marker digitising or sensor noise on top of the true movement signal.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-show-clean" type="checkbox" checked>
+            <span>Show true clean signal (reference)</span>
+          </label>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-show-single" type="checkbox">
+            <span>Overlay single-pass filter (phase lag)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Advanced DSP Settings -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Filter Design &amp; Residual Fit (Advanced)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-order">
+            <span>Effective Zero-Lag Order</span>
+          </label>
+          <select id="ctrl-order" class="select-input">
+            <option value="2">2nd Order (1st-order × 2 passes)</option>
+            <option value="4" selected>4th Order (2nd-order × 2 — Winter Standard)</option>
+            <option value="8">8th Order (4th-order × 2 — Steep Roll-Off)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-winter-corr" type="checkbox" checked>
+            <span>Winter dual-pass cutoff correction</span>
+          </label>
+          <div class="control-hint" id="val-winter-corr-hint">Single-pass f<sub>c</sub>* = f<sub>c</sub> × 1.247 so −3 dB sits at f<sub>c</sub>.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-fit-min">
+            <span>Residual Noise-Line Fit Start</span>
+            <span class="control-value" id="val-fit-min">13.0 Hz</span>
+          </label>
+          <input id="ctrl-fit-min" type="range" min="6" max="20" step="0.5" value="13">
+          <div class="control-hint">Adjust where the linear high-frequency noise tail begins on Winter's plot.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-deriv-mode">
+            <span>Derivative Inspection Plot</span>
+          </label>
+          <select id="ctrl-deriv-mode" class="select-input">
+            <option value="2">2nd Derivative (Acceleration — max noise boost)</option>
+            <option value="1">1st Derivative (Velocity / Loading Rate)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Local CSV Dropzone -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Lab CSV Data (100% Browser-Local)</h2>
+        <div id="csv-dropzone" class="dropzone">
+          <div class="dropzone__title">Drop a Kistler BioWare / MARS or generic CSV</div>
+          <div class="dropzone__meta">Processed locally in your browser — no files leave your device.</div>
+          <div class="dropzone__actions">
+            <label class="btn btn--secondary btn--sm" for="csv-file-input">Choose CSV</label>
+            <input id="csv-file-input" type="file" accept=".csv,.txt,.tsv" class="sr-only">
+            <button type="button" id="btn-load-kistler" class="btn btn--sm">Load Sample Kistler (1000 Hz)</button>
+          </div>
+        </div>
+        <div id="csv-warnings" class="notice" style="margin-top:10px;" hidden></div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Filtering plots and residual analysis">
+      <!-- Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="filter-toolbar">
+          <div class="preset-strip" role="group" aria-label="Signal filtering lecture presets">
+            <span class="filter-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="gait" aria-pressed="true">1. Gait Kinematics (100 Hz)</button>
+            <button type="button" class="preset-btn" data-preset="impact-oversmooth" aria-pressed="false">2. Over-Smoothing Impact GRF</button>
+            <button type="button" class="preset-btn" data-preset="phase-shift" aria-pressed="false">3. Single-Pass Phase Lag</button>
+            <button type="button" class="preset-btn" data-preset="deriv-explosion" aria-pressed="false">4. Differentiation Noise Boost</button>
+            <button type="button" class="preset-btn" data-preset="kistler-csv" aria-pressed="false">5. Sample Kistler CSV</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Selected Cutoff (f<sub>c</sub>)</div>
+          <div class="kpi-card__value" id="kpi-fc">6.0 Hz</div>
+          <div class="kpi-card__sub" id="kpi-order-sub">4th-order zero-lag · fs = 100 Hz</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Winter Optimal f<sub>c</sub></div>
+          <div class="kpi-card__value" id="kpi-opt-fc">6.1 Hz</div>
+          <div class="kpi-card__sub" id="kpi-intercept-sub">Est. noise RMS (R₀): 1.38 deg</div>
+        </div>
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label">Residual RMS at f<sub>c</sub></div>
+          <div class="kpi-card__value" id="kpi-res-rms">1.40 deg</div>
+          <div class="kpi-card__sub" id="kpi-res-sub">RMS(raw − filtered)</div>
+        </div>
+        <div class="kpi-card kpi-card--amber">
+          <div class="kpi-card__label" id="kpi-err-label">True Signal Error (RMSE)</div>
+          <div class="kpi-card__value" id="kpi-true-err">0.42 deg</div>
+          <div class="kpi-card__sub" id="kpi-err-sub">vs. raw noise: 1.40 deg</div>
+        </div>
+      </div>
+
+      <!-- Chart 1: Time-Domain Signal -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title" id="signal-chart-title">Raw vs. Zero-Lag Filtered Signal</h2>
+            <p class="card__subtitle">Hover or scrub across the signal to inspect attenuation, peak preservation, and phase alignment.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#94A3B8;"></span>Raw Signal</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-vermilion);"></span>Zero-Lag Dual-Pass</span>
+            <span class="legend-item" id="legend-clean"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-green);"></span>Clean Truth</span>
+            <span class="legend-item" id="legend-single" hidden><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-amber);"></span>Single-Pass (Phase Lag)</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+          <canvas id="chart-signal" aria-label="Raw versus filtered biomechanical signal"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 2: Winter's Residual Analysis (+ Advanced Frequency Response side by side) -->
+      <div class="dual-chart-grid">
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title">Winter's (2009) Residual Analysis</h2>
+              <p class="card__subtitle">High-frequency linear asymptote projects to noise RMS (R₀) → optimal f<sub>c</sub>.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Residual R(f<sub>c</sub>)</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-purple);"></span>Noise Asymptote</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-residual" aria-label="Winter residual RMS versus cutoff frequency"></canvas>
+          </div>
+        </article>
+
+        <!-- Advanced Chart 4: Filter Magnitude Response (or Core guide card) -->
+        <article class="card chart-card advanced-only">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title">Filter Magnitude Response |H(f)|</h2>
+              <p class="card__subtitle">Verify exact −3 dB (0.707 gain) at f<sub>c</sub> and steeper roll-off with higher filter order.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Dual-Pass Gain</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-vermilion);"></span>−3 dB (0.707)</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-bode" aria-label="Butterworth magnitude frequency response"></canvas>
+          </div>
+        </article>
+
+        <article class="card core-only" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <h2 class="card__title" style="margin-bottom:8px;">Reading Winter's Residual Plot</h2>
+            <p style="font-size:var(--text-sm);color:var(--ink-secondary);margin-bottom:10px;">
+              <strong>1. Right tail (linear region):</strong> At high cutoffs, the filter only removes random high-frequency noise — residual decreases almost linearly toward zero.
+            </p>
+            <p style="font-size:var(--text-sm);color:var(--ink-secondary);margin-bottom:10px;">
+              <strong>2. Left elbow (signal distortion):</strong> Dropping f<sub>c</sub> too low cuts into the true movement waveform, causing residual RMS to climb steeply.
+            </p>
+            <p style="font-size:var(--text-sm);color:var(--ink-secondary);margin-bottom:0;">
+              <strong>3. Optimal balance:</strong> Extending the noise line to 0 Hz gives intercept R₀; where the curve equals R₀ marks Winter's balanced cutoff f<sub>c</sub>.
+            </p>
+          </div>
+          <div class="formula-row">
+            <span class="formula-chip">f_c* = f_c / 0.802 (4th-order dual-pass)</span>
+            <span class="formula-chip">Nyquist = f_s / 2</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Advanced Chart 3: Derivative Amplification -->
+      <article class="card chart-card advanced-only">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title" id="deriv-chart-title">Noise Amplification Under Differentiation (2nd Derivative)</h2>
+            <p class="card__subtitle">Numerical differentiation multiplies frequency f by (2πf)² — tiny raw noise destroys acceleration unless filtered first.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#CBD5E1;"></span>Raw Derivative</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-vermilion);"></span>Filtered Derivative</span>
+            <span class="legend-item" id="legend-deriv-clean"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-green);"></span>True Derivative</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--short">
+          <canvas id="chart-deriv" aria-label="Raw versus filtered numerical derivative"></canvas>
+        </div>
+      </article>
+
+      <!-- Predict -> Reveal Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./filtering-app.js"></script>
+</body>
+</html>

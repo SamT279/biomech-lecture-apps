@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMJ Force–Time &amp; Impulse–Momentum Explorer · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./cmj-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Force Plates &amp; Kinetics</div>
+          <h1 class="app-header__title">Force–Time &amp; Impulse–Momentum Explorer (CMJ)</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L4–5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar: Controls -->
+    <aside class="card controls-panel" aria-label="CMJ simulation and analysis controls">
+      <div id="csv-source-banner" class="source-banner" hidden>
+        <span id="csv-source-label"><strong>CSV Trial Loaded</strong></span>
+        <button type="button" id="btn-back-synthetic" class="btn btn--secondary btn--sm">Return to Synthetic</button>
+      </div>
+
+      <div id="synthetic-controls" class="control-section synthetic-controls">
+        <h2 class="control-section__heading">Athlete &amp; Jump Mechanics</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-mass">
+            <span>Body Mass</span>
+            <span class="control-value" id="val-mass">75.0 kg</span>
+          </label>
+          <input id="ctrl-mass" type="range" min="45" max="120" step="1" value="75">
+          <div class="control-hint">True BW = <span id="val-true-bw" class="tabular">735.8 N</span></div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-height">
+            <span>Jump Effort (True Height)</span>
+            <span class="control-value" id="val-height">0.38 m</span>
+          </label>
+          <input id="ctrl-height" type="range" min="0.15" max="0.60" step="0.01" value="0.38">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-depth">
+            <span>Countermovement Depth</span>
+            <span class="control-value" id="val-depth">0.32 m</span>
+          </label>
+          <input id="ctrl-depth" type="range" min="0.15" max="0.48" step="0.01" value="0.32">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-tuck">
+            <span>Landing Tuck (CoM Lowering)</span>
+            <span class="control-value" id="val-tuck">0.0 cm</span>
+          </label>
+          <input id="ctrl-tuck" type="range" min="0" max="18" step="0.5" value="0">
+          <div class="control-hint">Flexing knees/ankles on landing delays touchdown without changing true jump height.</div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Weighing &amp; Measurement Error</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-bw-bias">
+            <span>Body Weight Offset Error</span>
+            <span class="control-value" id="val-bw-bias">0.0 N</span>
+          </label>
+          <input id="ctrl-bw-bias" type="range" min="-30" max="30" step="1" value="0">
+          <div class="control-hint">Simulates unzeroed force plate drift or fidgeting during quiet weighing.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-show-impulse" type="checkbox" checked>
+            <span>Shade positive &amp; negative net impulse</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Advanced Methodological Controls (Level 6 / MSc) -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Methodological Thresholds (Advanced)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-onset-method">
+            <span>Movement Onset Criterion</span>
+          </label>
+          <select id="ctrl-onset-method" class="select-input">
+            <option value="5sd">BW − 5 SD (Owen / McMahon −30 ms)</option>
+            <option value="20n">Fixed BW − 20 N</option>
+            <option value="5pct">Relative BW − 5% BW</option>
+            <option value="manual">Manual Force Offset</option>
+          </select>
+        </div>
+
+        <div id="manual-onset-wrap" class="control-group" hidden>
+          <label class="control-label" for="ctrl-onset-manual">
+            <span>Manual Onset Offset</span>
+            <span class="control-value" id="val-onset-manual">25 N</span>
+          </label>
+          <input id="ctrl-onset-manual" type="range" min="5" max="120" step="5" value="25">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-flight-method">
+            <span>Takeoff / Landing Threshold</span>
+          </label>
+          <select id="ctrl-flight-method" class="select-input">
+            <option value="fixed">Fixed Force Threshold (N)</option>
+            <option value="5sd_flight">5 SD of Airborne Baseline</option>
+          </select>
+        </div>
+
+        <div id="fixed-flight-wrap" class="control-group">
+          <label class="control-label" for="ctrl-flight-n">
+            <span>Flight Threshold Force</span>
+            <span class="control-value" id="val-flight-n">20 N</span>
+          </label>
+          <input id="ctrl-flight-n" type="range" min="5" max="60" step="1" value="20">
+        </div>
+
+        <div class="control-group synthetic-only-adv">
+          <label class="control-label" for="ctrl-fs">
+            <span>Sampling Frequency</span>
+            <span class="control-value" id="val-fs">1000 Hz</span>
+          </label>
+          <select id="ctrl-fs" class="select-input">
+            <option value="1000">1000 Hz (Lab Standard)</option>
+            <option value="500">500 Hz</option>
+            <option value="250">250 Hz</option>
+            <option value="100">100 Hz (Low Rate)</option>
+          </select>
+        </div>
+
+        <div class="control-group synthetic-only-adv">
+          <label class="control-label" for="ctrl-noise">
+            <span>Sensor Noise (SD)</span>
+            <span class="control-value" id="val-noise">1.2 N</span>
+          </label>
+          <input id="ctrl-noise" type="range" min="0" max="12" step="0.2" value="1.2">
+        </div>
+      </div>
+
+      <!-- Browser-Local CSV Loader (Advanced) -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Lab CSV Data (100% Browser-Local)</h2>
+        <div id="csv-dropzone" class="dropzone">
+          <div class="dropzone__title">Drop a Kistler BioWare / MARS or generic CSV</div>
+          <div class="dropzone__meta">Processed locally in your browser — no files are uploaded.</div>
+          <div class="dropzone__actions">
+            <label class="btn btn--secondary btn--sm" for="csv-file-input">Choose CSV</label>
+            <input id="csv-file-input" type="file" accept=".csv,.txt,.tsv" class="sr-only">
+            <button type="button" id="btn-load-kistler" class="btn btn--sm">Load Sample Kistler (1000 Hz)</button>
+          </div>
+        </div>
+        <div id="csv-warnings" class="notice" style="margin-top:10px;" hidden></div>
+      </div>
+    </aside>
+
+    <!-- Main Stage: Presets, KPIs, Synced Plots, Prompt -->
+    <section class="main-stage" aria-label="Interactive plots and biomechanical readouts">
+      <!-- Lecture Preset Strip -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="cmj-toolbar">
+          <div class="preset-strip" role="group" aria-label="Lecture scenario presets">
+            <span class="cmj-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="textbook" aria-pressed="true">1. Textbook CMJ</button>
+            <button type="button" class="preset-btn" data-preset="landing-tuck" aria-pressed="false">2. Landing Tuck Trap</button>
+            <button type="button" class="preset-btn" data-preset="bw-error" aria-pressed="false">3. Weighing Error (+12 N)</button>
+            <button type="button" class="preset-btn" data-preset="threshold-test" aria-pressed="false">4. Threshold Sensitivity</button>
+            <button type="button" class="preset-btn" data-preset="kistler-sample" aria-pressed="false">5. Sample Kistler CSV</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label">Impulse–Momentum Height</div>
+          <div class="kpi-card__value" id="kpi-him">0.380 m</div>
+          <div class="kpi-card__sub" id="kpi-him-sub">38.0 cm · Gold standard</div>
+        </div>
+        <div class="kpi-card kpi-card--amber">
+          <div class="kpi-card__label">Flight-Time Height</div>
+          <div class="kpi-card__value" id="kpi-hft">0.380 m</div>
+          <div class="kpi-card__sub" id="kpi-hft-sub">t_flight = 557 ms</div>
+        </div>
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Method Discrepancy (FT − IM)</div>
+          <div class="kpi-card__value" id="kpi-diff">+0.0 cm</div>
+          <div id="kpi-diff-tag" class="discrepancy-tag discrepancy-tag--good">Close agreement</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Takeoff Velocity (v_TO)</div>
+          <div class="kpi-card__value" id="kpi-vto">2.73 m·s⁻¹</div>
+          <div class="kpi-card__sub" id="kpi-impulse-sub">Net impulse: 205 N·s</div>
+        </div>
+        <div class="kpi-card kpi-card--purple advanced-only">
+          <div class="kpi-card__label">RSI-modified &amp; Timing</div>
+          <div class="kpi-card__value" id="kpi-rsimod">0.49</div>
+          <div class="kpi-card__sub" id="kpi-ttt-sub">Time to takeoff: 770 ms</div>
+        </div>
+      </div>
+
+      <!-- Chart 1: Vertical GRF -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Vertical Ground Reaction Force — F<sub>z</sub>(t)</h2>
+            <p class="card__subtitle core-only">Hover or drag across the plot to inspect time, force, and velocity together. Core view shows 4 phases.</p>
+            <p class="card__subtitle advanced-only">Hover or drag across any panel for synchronised inspection. Advanced view shows McMahon et al. (2018) 6-phase breakdown &amp; thresholds.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>F<sub>z</sub> (N)</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-neutral);"></span>Used BW</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--box" style="background:rgba(0,158,115,0.28);"></span>+ Net Impulse</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--box" style="background:rgba(213,94,0,0.25);"></span>− Net Impulse</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+          <canvas id="chart-force" aria-label="Vertical ground reaction force versus time"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 2: CoM Velocity -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Centre of Mass Vertical Velocity — v(t)</h2>
+            <p class="card__subtitle">Trapezoidal integration of net acceleration a(t) = (F<sub>z</sub> − BW) / m starting from movement onset.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-vermilion);"></span>v(t) (m·s⁻¹)</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-neutral);"></span>v = 0 (Lowest CoM)</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--short">
+          <canvas id="chart-velocity" aria-label="Centre of mass vertical velocity versus time"></canvas>
+        </div>
+      </article>
+
+      <!-- Chart 3: CoM Displacement (Advanced Only) -->
+      <article class="card chart-card advanced-only">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Centre of Mass Vertical Displacement — s(t)</h2>
+            <p class="card__subtitle">Double integration from movement onset (s = 0 at quiet standing). Watch for drift when Body Weight is misestimated.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-green);"></span>s(t) (m)</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-neutral);"></span>Standing Height (0 m)</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--short">
+          <canvas id="chart-displacement" aria-label="Centre of mass vertical displacement versus time"></canvas>
+        </div>
+      </article>
+
+      <!-- Predict -> Reveal Classroom Discussion Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+
+      <!-- Advanced Phase Table & Equations -->
+      <section class="card advanced-only" aria-label="Phase breakdown and equations">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Phase Breakdown &amp; Impulse Accounting (Advanced)</h2>
+            <p class="card__subtitle">Verify conservation of momentum: Unweighting impulse + Braking impulse ≈ 0 N·s at lowest CoM.</p>
+          </div>
+        </div>
+        <div class="phase-table-wrap">
+          <table class="phase-table">
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Window (s)</th>
+                <th class="num">Duration (ms)</th>
+                <th class="num">Net Impulse (N·s)</th>
+                <th>Biomechanical Note</th>
+              </tr>
+            </thead>
+            <tbody id="phase-table-body"></tbody>
+          </table>
+        </div>
+        <div class="formula-row">
+          <span class="formula-chip">a(t) = (F_z(t) − BW) / m</span>
+          <span class="formula-chip">v(t) = ∫ a(t) dt (trapezoidal)</span>
+          <span class="formula-chip">h_IM = v_TO² / (2g)</span>
+          <span class="formula-chip">h_FT = (g · t_flight²) / 8</span>
+          <span class="formula-chip">RSI_mod = h_IM / t_takeoff</span>
+          <span class="formula-chip">g = 9.81 m·s⁻²</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./cmj-app.js"></script>
+</body>
+</html>

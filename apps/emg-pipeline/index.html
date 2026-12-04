@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMG Processing Pipeline Stepper · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./emg-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Neuromuscular &amp; sEMG</div>
+          <h1 class="app-header__title">EMG Processing Pipeline Stepper (SENIAM Standard)</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L4–5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="sEMG artefacts and filter settings">
+      <div class="control-section">
+        <h2 class="control-section__heading">Inject Real-World Artefacts</h2>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <span class="checkbox-row__left">
+              <input id="ctrl-toggle-dc" type="checkbox" checked>
+              <span>DC Offset</span>
+            </span>
+            <span class="control-value" id="val-dc">0.15 mV</span>
+          </label>
+          <input id="ctrl-dc" type="range" min="0" max="0.45" step="0.01" value="0.15">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <span class="checkbox-row__left">
+              <input id="ctrl-toggle-motion" type="checkbox" checked>
+              <span>Cable-Sway / Motion (&lt;5 Hz)</span>
+            </span>
+            <span class="control-value" id="val-motion">0.35 mV</span>
+          </label>
+          <input id="ctrl-motion" type="range" min="0" max="0.80" step="0.02" value="0.35">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <span class="checkbox-row__left">
+              <input id="ctrl-toggle-mains" type="checkbox">
+              <span>50 Hz UK Mains Hum</span>
+            </span>
+            <span class="control-value" id="val-mains">0.00 mV</span>
+          </label>
+          <input id="ctrl-mains" type="range" min="0" max="0.50" step="0.02" value="0.28">
+          <div class="control-hint">UK power grid operates at 50 Hz — right inside the main sEMG band!</div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Envelope Smoothing (Stage 5)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-env-method">
+            <span>Envelope Algorithm</span>
+          </label>
+          <select id="ctrl-env-method" class="select-input">
+            <option value="butterworth">Linear Envelope (4th-Order Low-Pass)</option>
+            <option value="rms">Moving-Window RMS (Konrad, 2005)</option>
+          </select>
+        </div>
+
+        <div id="wrap-env-fc" class="control-group">
+          <label class="control-label" for="ctrl-env-fc">
+            <span>Envelope Low-Pass Cutoff</span>
+            <span class="control-value" id="val-env-fc">6 Hz</span>
+          </label>
+          <input id="ctrl-env-fc" type="range" min="2" max="20" step="1" value="6">
+        </div>
+
+        <div id="wrap-rms-ms" class="control-group" hidden>
+          <label class="control-label" for="ctrl-rms-ms">
+            <span>RMS Window Width</span>
+            <span class="control-value" id="val-rms-ms">100 ms</span>
+          </label>
+          <input id="ctrl-rms-ms" type="range" min="20" max="250" step="10" value="100">
+        </div>
+      </div>
+
+      <!-- Advanced Bandpass, Notch & MVC Controls -->
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Bandpass, Notch &amp; %MVC (Advanced)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-hp">
+            <span>High-Pass Cutoff (SENIAM: 20 Hz)</span>
+            <span class="control-value" id="val-hp">20 Hz</span>
+          </label>
+          <input id="ctrl-hp" type="range" min="5" max="50" step="1" value="20">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-lp">
+            <span>Low-Pass Cutoff (SENIAM: 450 Hz)</span>
+            <span class="control-value" id="val-lp">450 Hz</span>
+          </label>
+          <input id="ctrl-lp" type="range" min="150" max="450" step="10" value="450">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <span class="checkbox-row__left">
+              <input id="ctrl-notch" type="checkbox">
+              <span>Apply 50 Hz Notch Filter</span>
+            </span>
+          </label>
+          <div class="control-hint">Notching suppresses mains hum but also removes physiological 50 Hz motor-unit power.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-mvc">
+            <span>MVC Reference Amplitude</span>
+            <span class="control-value" id="val-mvc">0.45 mV</span>
+          </label>
+          <input id="ctrl-mvc" type="range" min="0.20" max="0.90" step="0.01" value="0.45">
+          <div class="control-hint">See how a sub-maximal MVC trial artificially inflates %MVC past 100%!</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Interactive sEMG pipeline stepper and charts">
+      <!-- Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="emg-toolbar">
+          <div class="preset-strip" role="group" aria-label="sEMG lecture presets">
+            <span class="emg-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="walkthrough" aria-pressed="true">1. Clean Pipeline Walkthrough</button>
+            <button type="button" class="preset-btn" data-preset="mains-50hz" aria-pressed="false">2. 50 Hz UK Mains Hum</button>
+            <button type="button" class="preset-btn" data-preset="motion-sway" aria-pressed="false">3. Severe Motion Artefact</button>
+            <button type="button" class="preset-btn" data-preset="envelope-compare" aria-pressed="false">4. Envelope Smoothing</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- 6-Stage Interactive Pipeline Stepper -->
+      <div class="card">
+        <div class="stepper-bar" role="tablist" aria-label="EMG processing stages">
+          <button type="button" class="step-btn" data-stage="1" aria-current="step">
+            <span class="step-btn__num">Stage 1</span>
+            <span class="step-btn__name">Raw sEMG</span>
+          </button>
+          <button type="button" class="step-btn" data-stage="2">
+            <span class="step-btn__num">Stage 2</span>
+            <span class="step-btn__name">Zero Mean</span>
+          </button>
+          <button type="button" class="step-btn" data-stage="3">
+            <span class="step-btn__num">Stage 3</span>
+            <span class="step-btn__name">Bandpass</span>
+          </button>
+          <button type="button" class="step-btn" data-stage="4">
+            <span class="step-btn__num">Stage 4</span>
+            <span class="step-btn__name">Rectify |x|</span>
+          </button>
+          <button type="button" class="step-btn" data-stage="5">
+            <span class="step-btn__num">Stage 5</span>
+            <span class="step-btn__name">Envelope</span>
+          </button>
+          <button type="button" class="step-btn" data-stage="6">
+            <span class="step-btn__num">Stage 6</span>
+            <span class="step-btn__name">%MVC</span>
+          </button>
+        </div>
+
+        <div class="stepper-nav">
+          <button type="button" id="btn-prev-stage" class="btn btn--secondary btn--sm">← Previous Stage</button>
+          <p class="stage-explain" id="stage-explain"></p>
+          <button type="button" id="btn-next-stage" class="btn btn--sm">Next Stage →</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label">Active Stage</div>
+          <div class="kpi-card__value" id="kpi-stage">1 / 6</div>
+          <div class="kpi-card__sub" id="kpi-stage-name">Raw sEMG (1000 Hz)</div>
+        </div>
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Peak Activation (%MVC)</div>
+          <div class="kpi-card__value" id="kpi-mvc">80.0%</div>
+          <div class="kpi-card__sub" id="kpi-env-sub">Peak envelope: 0.36 mV</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Signal-to-Noise Ratio</div>
+          <div class="kpi-card__value" id="kpi-snr">26.4 dB</div>
+          <div class="kpi-card__sub" id="kpi-dc-sub">Measured DC offset: +0.15 mV</div>
+        </div>
+        <div class="kpi-card kpi-card--purple advanced-only">
+          <div class="kpi-card__label">Spectral Frequency (MDF)</div>
+          <div class="kpi-card__value" id="kpi-mdf">112 Hz</div>
+          <div class="kpi-card__sub" id="kpi-mnf-sub">Mean freq (MNF): 126 Hz</div>
+        </div>
+      </div>
+
+      <!-- Main Stage Signal Plot -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title" id="main-chart-title">Stage 1: Raw Surface EMG</h2>
+            <p class="card__subtitle" id="main-chart-subtitle">Hover or drag across the trace to inspect voltage / activation over two contraction bursts.</p>
+          </div>
+          <div class="chart-legend" id="main-chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Active Stage</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+          <canvas id="chart-stage" aria-label="Current sEMG processing stage signal"></canvas>
+        </div>
+      </article>
+
+      <!-- Secondary Plot: Core shows Raw comparison; Advanced shows FFT Power Spectral Density -->
+      <article class="card chart-card core-only">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Reference: Raw Unprocessed sEMG (Before Pipeline)</h2>
+            <p class="card__subtitle">Compare your active stage above directly against the raw electrode recording.</p>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--short">
+          <canvas id="chart-raw-ref" aria-label="Raw reference sEMG signal"></canvas>
+        </div>
+      </article>
+
+      <article class="card chart-card advanced-only">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title" id="psd-title">Power Spectral Density (FFT) — Active Stage</h2>
+            <p class="card__subtitle">Watch low-frequency motion artefact (&lt;20 Hz) vanish at Stage 3 and inspect the 50 Hz UK mains spike.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-purple);"></span>Power Density</span>
+            <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-vermilion);"></span>50 Hz UK Mains</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--short">
+          <canvas id="chart-psd" aria-label="sEMG power spectral density versus frequency"></canvas>
+        </div>
+        <div class="formula-row">
+          <span class="formula-chip">SENIAM Bandpass: 20–450 Hz (zero-lag 4th-order)</span>
+          <span class="formula-chip">Full-wave rectify: y[n] = |x[n]|</span>
+          <span class="formula-chip">%MVC = (Envelope / MVC_peak) × 100</span>
+        </div>
+      </article>
+
+      <!-- Predict -> Reveal Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./emg-app.js"></script>
+</body>
+</html>
