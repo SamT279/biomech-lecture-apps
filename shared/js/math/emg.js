@@ -150,6 +150,7 @@ export function generateSyntheticEmg({
   burst1PctMvc = 45,
   burst2PctMvc = 80,
   mvcPeakEnvMv = 0.45,
+  emdMs = 55, // Electromechanical Delay (20–100 ms; excitation-contraction coupling + SEC stretch)
   seed = 2026,
 } = {}) {
   const n = Math.floor(durationS * sampleRate) + 1;
@@ -202,11 +203,23 @@ export function generateSyntheticEmg({
     raw[i] = emgVal + dcOffsetMv + motion + mains;
   }
 
+  // Mechanical muscle force (%MVC) shifted by Electromechanical Delay (emdMs)
+  // with realistic first-order excitation-contraction coupling dynamics (tau ≈ 45 ms)
+  const delaySamples = Math.max(0, Math.round((emdMs / 1000) * sampleRate));
+  const muscleForcePct = new Array(n).fill(0);
+  const alphaForce = (1 / sampleRate) / (0.045 + 1 / sampleRate);
+  for (let i = 1; i < n; i++) {
+    const src = i >= delaySamples ? trueActivationPct[i - delaySamples] : 0;
+    muscleForcePct[i] = muscleForcePct[i - 1] + alphaForce * (src - muscleForcePct[i - 1]);
+  }
+
   return {
     time,
     raw,
     cleanEmg,
     trueActivationPct,
+    muscleForcePct,
+    emdMs,
     sampleRate,
     mvcPeakEnvMv,
   };

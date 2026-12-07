@@ -100,6 +100,18 @@
           </label>
           <input id="ctrl-rms-ms" type="range" min="20" max="250" step="10" value="100">
         </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <span class="checkbox-row__left">
+              <input id="ctrl-show-emd" type="checkbox">
+              <span>Overlay Muscle Force (EMD)</span>
+            </span>
+            <span class="control-value" id="val-emd">55 ms</span>
+          </label>
+          <input id="ctrl-emd" type="range" min="20" max="100" step="5" value="55">
+          <div class="control-hint">Electromechanical Delay (20–100 ms): electrical EMG onset precedes mechanical force!</div>
+        </div>
       </div>
 
       <!-- Advanced Bandpass, Notch & MVC Controls -->
@@ -154,6 +166,7 @@
             <button type="button" class="preset-btn" data-preset="mains-50hz" aria-pressed="false">2. 50 Hz UK Mains Hum</button>
             <button type="button" class="preset-btn" data-preset="motion-sway" aria-pressed="false">3. Severe Motion Artefact</button>
             <button type="button" class="preset-btn" data-preset="envelope-compare" aria-pressed="false">4. Envelope Smoothing</button>
+            <button type="button" class="preset-btn" data-preset="emd-delay" aria-pressed="false">5. Electromechanical Delay</button>
           </div>
           <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
         </div>

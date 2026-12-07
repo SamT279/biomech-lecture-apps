@@ -98,3 +98,17 @@ test('Onset threshold sensitivity: higher threshold shifts onset later and short
   assert.ok(coarse.metrics.timeToTakeoff < strict.metrics.timeToTakeoff);
   assert.equal(GRAVITY, 9.81);
 });
+
+test('Stiff vs compliant landing preserves net landing impulse while slashing peak GRF and loading rate', () => {
+  const stiffTrial = generateSyntheticCmj({ massKg: 75, targetJumpHeightM: 0.38, landingDurationS: 0.08, noiseSdN: 0.5 });
+  const compTrial = generateSyntheticCmj({ massKg: 75, targetJumpHeightM: 0.38, landingDurationS: 0.28, noiseSdN: 0.5 });
+  const stiff = analyseCmj({ time: stiffTrial.time, fz: stiffTrial.fz, sampleRate: 1000 });
+  const comp = analyseCmj({ time: compTrial.time, fz: compTrial.fz, sampleRate: 1000 });
+
+  // Peak force and loading rate are dramatically higher in stiff landing
+  assert.ok(stiff.metrics.peakLandingForce > comp.metrics.peakLandingForce * 1.8);
+  assert.ok(stiff.metrics.landingLoadingRateBwS > comp.metrics.landingLoadingRateBwS * 2.5);
+  // Net landing impulse is conserved (~m * v_land) across both styles
+  const impDiffPct = Math.abs(stiff.metrics.landingNetImpulse - comp.metrics.landingNetImpulse) / stiff.metrics.landingNetImpulse;
+  assert.ok(impDiffPct < 0.15, `Expected similar landing impulse, stiff=${stiff.metrics.landingNetImpulse.toFixed(1)}, comp=${comp.metrics.landingNetImpulse.toFixed(1)}`);
+});

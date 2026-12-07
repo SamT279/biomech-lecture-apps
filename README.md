@@ -20,6 +20,12 @@ A zero-build, zero-CDN modular suite of client-side interactive biomechanics app
 5. **Projectile Motion & Release Mechanics** — `apps/projectile-mechanics/`
    - Exact analytical vacuum physics + 4th-order Runge–Kutta (RK4) aerodynamic drag comparison across Shot Put, Long Jump CoM, Basketball Free Throw, Football Kick, and Badminton Shuttlecock
    - Multi-trajectory pinning (overlay up to 3 comparison shots), one-click snap to optimal release angle, and Advanced sensitivity analysis (+5% speed vs. +5% height vs. angle)
+6. **Isokinetic Dynamometry (IKD) & Torque–Velocity Explorer** — `apps/isokinetic-dynamometry/`
+   - Seated knee extension/flexion angle–torque profiles across 60°/180°/300°·s⁻¹, Hill torque–velocity curve, constant-velocity load-range window, Gravity Compensation ON/OFF trap, H:Q ratios, and Sapega (1990) asymmetry thresholds
+7. **Change of Direction (COD) Knee Loading & CMAS Simulator** — `apps/cod-knee-loading/`
+   - Frontal-plane Free-Body Diagram showing GRF lever arm $r$ and Knee Abduction Moment ($\text{KAM} = F \cdot r$), synchronised Penultimate (PFC) vs. Final Foot Contact (FFC) braking force trace, live CMAS score, and Angle–Velocity Trade-Off
+8. **Stress–Strain, Tissue Loading & MSK Injury Lab** — `apps/stress-strain-lab/`
+   - Interactive tissue tester for Cortical Bone, Ligament, Tendon, and Lumbar Intervertebral Disc under Tension, Compression (Poisson lateral bulge), Shear, Bending, and Torsion — with unloading hysteresis, permanent plastic set, and Brittle Bone vs. Ductile Ligament comparison
 
 ## Quick Start (Local Preview)
 Because browsers require HTTP (not `file://`) for ES modules, serve the folder with any static server:

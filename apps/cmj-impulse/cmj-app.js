@@ -13,6 +13,7 @@ const PRESETS = {
       targetJumpHeightM: 0.38,
       cmDepthM: 0.32,
       landingTuckM: 0.0,
+      landingDurationS: 0.17,
       bwBiasN: 0,
       onsetMethod: '5sd',
       onsetManualN: 25,
@@ -34,6 +35,7 @@ const PRESETS = {
       targetJumpHeightM: 0.38,
       cmDepthM: 0.32,
       landingTuckM: 0.09,
+      landingDurationS: 0.18,
       bwBiasN: 0,
       onsetMethod: '5sd',
       onsetManualN: 25,
@@ -55,6 +57,7 @@ const PRESETS = {
       targetJumpHeightM: 0.38,
       cmDepthM: 0.32,
       landingTuckM: 0.0,
+      landingDurationS: 0.17,
       bwBiasN: 12,
       onsetMethod: '5sd',
       onsetManualN: 25,
@@ -77,6 +80,7 @@ const PRESETS = {
       targetJumpHeightM: 0.36,
       cmDepthM: 0.34,
       landingTuckM: 0.0,
+      landingDurationS: 0.17,
       bwBiasN: 0,
       onsetMethod: '5pct',
       onsetManualN: 40,
@@ -88,6 +92,28 @@ const PRESETS = {
     prompt: {
       question: 'Movement onset is currently set to a coarse BW − 5% BW (~38 N) threshold. Toggle between "BW − 5 SD (Owen/McMahon −30 ms)" and "BW − 5% BW" in the sidebar: what happens to Time-to-Takeoff, RSI-modified, and h_IM?',
       answer: 'A coarser onset threshold detects movement later, after the athlete has already started accelerating downward! Missing that early negative unweighting impulse both artificially shortens Time-to-Takeoff (inflating RSI-mod) and biases the integrated takeoff velocity slightly upward because integration falsely assumes v = 0 at the late threshold crossing. This is why Owen et al. (2014) and McMahon et al. (2018) recommend starting integration 30 ms before the BW − 5 SD crossing.',
+    },
+  },
+  'stiff-landing': {
+    label: 'Stiff vs. Compliant Landing',
+    source: 'synthetic',
+    params: {
+      massKg: 75,
+      targetJumpHeightM: 0.38,
+      cmDepthM: 0.32,
+      landingTuckM: 0.0,
+      landingDurationS: 0.075,
+      bwBiasN: 0,
+      onsetMethod: '5sd',
+      onsetManualN: 25,
+      flightMethod: 'fixed',
+      flightThresholdN: 20,
+      sampleRate: 1000,
+      noiseSdN: 1.2,
+    },
+    prompt: {
+      question: 'This athlete lands "stiffly" (75 ms braking duration), generating a massive >6 BW impact spike. Drag the "Landing Cushioning" slider up to 280 ms (compliant landing): does total landing impulse (m·v) change, or only peak force and loading rate?',
+      answer: 'By the Impulse–Momentum theorem (J = F · t = m · Δv), stopping the same falling body from the same jump height ALWAYS requires the exact same net landing impulse! Extending braking duration from 75 ms (stiff) to 280 ms (compliant knee/hip flexion) spreads that identical impulse over nearly 4× the time — slashing peak impact force from >6 BW down to ~2.3 BW and dramatically reducing ACL / musculoskeletal loading rate!',
     },
   },
   'kistler-sample': {
@@ -123,6 +149,7 @@ const els = {
   height: document.getElementById('ctrl-height'),
   depth: document.getElementById('ctrl-depth'),
   tuck: document.getElementById('ctrl-tuck'),
+  landDur: document.getElementById('ctrl-land-dur'),
   bwBias: document.getElementById('ctrl-bw-bias'),
   showImpulse: document.getElementById('ctrl-show-impulse'),
   onsetMethod: document.getElementById('ctrl-onset-method'),
@@ -139,6 +166,7 @@ const els = {
   valHeight: document.getElementById('val-height'),
   valDepth: document.getElementById('val-depth'),
   valTuck: document.getElementById('val-tuck'),
+  valLandDur: document.getElementById('val-land-dur'),
   valBwBias: document.getElementById('val-bw-bias'),
   valOnsetManual: document.getElementById('val-onset-manual'),
   valFlightN: document.getElementById('val-flight-n'),
@@ -198,6 +226,7 @@ function syncControlsFromState() {
   els.height.value = p.targetJumpHeightM;
   els.depth.value = p.cmDepthM;
   els.tuck.value = (p.landingTuckM * 100).toFixed(1);
+  els.landDur.value = String(Math.round((p.landingDurationS || 0.17) * 1000));
   els.bwBias.value = p.bwBiasN;
   els.showImpulse.checked = state.showImpulse;
   els.onsetMethod.value = p.onsetMethod;
@@ -212,6 +241,8 @@ function syncControlsFromState() {
   els.valHeight.textContent = `${Number(p.targetJumpHeightM).toFixed(2)} m`;
   els.valDepth.textContent = `${Number(p.cmDepthM).toFixed(2)} m`;
   els.valTuck.textContent = `${(p.landingTuckM * 100).toFixed(1)} cm`;
+  const durMs = Math.round((p.landingDurationS || 0.17) * 1000);
+  els.valLandDur.textContent = `${durMs} ms (${durMs <= 105 ? 'Stiff' : durMs >= 240 ? 'Compliant' : 'Moderate'})`;
   els.valBwBias.textContent = `${p.bwBiasN >= 0 ? '+' : ''}${Number(p.bwBiasN).toFixed(1)} N`;
   els.valOnsetManual.textContent = `${p.onsetManualN} N`;
   els.valFlightN.textContent = `${p.flightThresholdN} N`;
@@ -316,6 +347,7 @@ function updateAndRender() {
       targetJumpHeightM: p.targetJumpHeightM,
       cmDepthM: p.cmDepthM,
       landingTuckM: p.landingTuckM,
+      landingDurationS: p.landingDurationS || 0.17,
       sampleRate: p.sampleRate,
       noiseSdN: p.noiseSdN,
     });
@@ -567,7 +599,14 @@ function renderPhaseTable(res) {
       window: `${events.tTakeoff.toFixed(3)} – ${events.tLanding.toFixed(3)}`,
       dur: metrics.flightTime * 1000,
       imp: null,
-      note: `h_FT = ${metrics.jumpHeightFt.toFixed(3)} m (Peak landing Fz: ${metrics.peakLandingForce.toFixed(0)} N)`,
+      note: `h_FT = ${metrics.jumpHeightFt.toFixed(3)} m`,
+    },
+    {
+      name: 'Landing Absorption',
+      window: `${events.tLanding.toFixed(3)} – ${(events.tLanding + metrics.landingDurationMs / 1000).toFixed(3)}`,
+      dur: metrics.landingDurationMs,
+      imp: metrics.landingNetImpulse,
+      note: `Peak ${metrics.peakLandingForce.toFixed(0)} N (${metrics.peakLandingBw.toFixed(1)} BW) · Rate ${metrics.landingLoadingRateBwS.toFixed(0)} BW·s⁻¹`,
     },
   ];
 
@@ -601,6 +640,7 @@ bindSlider(els.mass, (v) => { state.params.massKg = v; });
 bindSlider(els.height, (v) => { state.params.targetJumpHeightM = v; });
 bindSlider(els.depth, (v) => { state.params.cmDepthM = v; });
 bindSlider(els.tuck, (v) => { state.params.landingTuckM = v / 100; });
+bindSlider(els.landDur, (v) => { state.params.landingDurationS = v / 1000; });
 bindSlider(els.bwBias, (v) => { state.params.bwBiasN = v; });
 bindSlider(els.onsetManual, (v) => { state.params.onsetManualN = v; });
 bindSlider(els.flightN, (v) => { state.params.flightThresholdN = v; });

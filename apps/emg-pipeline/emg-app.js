@@ -65,6 +65,8 @@ const PRESETS = {
       envelopeCutoffHz: 6,
       rmsWindowMs: 100,
       mvcReferenceMv: 0.45,
+      showEmd: false,
+      emdMs: 55,
     },
     prompt: {
       question: 'Click through Stages 1 → 6 using "Next Stage". Why MUST we remove DC offset and high-pass filter (Stage 3) BEFORE full-wave rectification (Stage 4)?',
@@ -141,6 +143,31 @@ const PRESETS = {
       answer: 'A very low envelope cutoff (2 Hz) or wide RMS window (200 ms) makes a silky smooth curve, but smears out rapid burst onsets and blunts short peak activations. A higher cutoff (12–20 Hz) tracks fast explosive tasks (like sprinting or jumps) more sharply but retains more ripple. Typical biomechanics choices are 6 Hz (gait/isometrics) to 10–15 Hz (rapid ballistic tasks).',
     },
   },
+  'emd-delay': {
+    label: 'Electromechanical Delay (EMD)',
+    stage: 6,
+    params: {
+      useDc: true,
+      dcOffsetMv: 0.12,
+      useMotion: true,
+      motionArtefactMv: 0.25,
+      useMains: false,
+      mains50HzMv: 0.0,
+      highpassHz: 20,
+      lowpassHz: 450,
+      applyNotch50Hz: false,
+      envelopeMethod: 'butterworth',
+      envelopeCutoffHz: 6,
+      rmsWindowMs: 100,
+      mvcReferenceMv: 0.45,
+      showEmd: true,
+      emdMs: 65,
+    },
+    prompt: {
+      question: 'Look closely at the onset of Burst 1 (~0.72 s) and Burst 2 (~2.18 s): the electrical sEMG (%MVC) rises BEFORE mechanical muscle force appears. What causes this 20–100 ms Electromechanical Delay (EMD)?',
+      answer: 'EMD is NOT nerve conduction lag — it is the time required for excitation–contraction coupling (action potential propagation, Ca²⁺ release, cross-bridge cycling) plus taking up slack in the series elastic component (tendon and aponeurosis) before external joint force can be detected! Notice why EMD matters when synchronising EMG with force plates or high-speed video.',
+    },
+  },
 };
 
 const state = {
@@ -167,6 +194,9 @@ const els = {
   wrapRmsMs: document.getElementById('wrap-rms-ms'),
   rmsMs: document.getElementById('ctrl-rms-ms'),
   valRmsMs: document.getElementById('val-rms-ms'),
+  showEmd: document.getElementById('ctrl-show-emd'),
+  emd: document.getElementById('ctrl-emd'),
+  valEmd: document.getElementById('val-emd'),
 
   hp: document.getElementById('ctrl-hp'),
   valHp: document.getElementById('val-hp'),
@@ -248,6 +278,10 @@ function syncControls() {
   els.valEnvFc.textContent = `${p.envelopeCutoffHz} Hz`;
   els.rmsMs.value = String(p.rmsWindowMs);
   els.valRmsMs.textContent = `${p.rmsWindowMs} ms`;
+  els.showEmd.checked = Boolean(p.showEmd);
+  els.emd.value = String(p.emdMs || 55);
+  els.emd.disabled = !p.showEmd;
+  els.valEmd.textContent = p.showEmd ? `${p.emdMs || 55} ms` : 'Off';
 
   els.hp.value = String(p.highpassHz);
   els.valHp.textContent = `${p.highpassHz} Hz`;
@@ -310,6 +344,7 @@ function updateAndRender() {
     burst1PctMvc: 45,
     burst2PctMvc: 80,
     mvcPeakEnvMv: 0.45,
+    emdMs: p.emdMs || 55,
   });
 
   const pipe = runEmgPipeline({
@@ -373,17 +408,17 @@ function updateAndRender() {
     yMax = Math.max(0.6, Math.max(...pipe.stages[4]) * 1.05);
   } else if (state.stage === 6) {
     series.push({
-      name: 'True Target',
+      name: 'True Neural Drive',
       unit: '%MVC',
       decimals: 1,
       x: trial.time,
       y: trial.trueActivationPct,
       color: '#009E73',
-      width: 2.0,
+      width: 1.9,
       dash: [6, 4],
     });
     series.push({
-      name: 'Measured %MVC',
+      name: 'sEMG %MVC',
       unit: '%MVC',
       decimals: 1,
       x: trial.time,
@@ -391,9 +426,21 @@ function updateAndRender() {
       color: info.color,
       width: 2.8,
     });
+    if (p.showEmd) {
+      series.push({
+        name: `Muscle Force (+${p.emdMs || 55} ms EMD)`,
+        unit: '%MVC',
+        decimals: 1,
+        x: trial.time,
+        y: trial.muscleForcePct,
+        color: '#0072B2',
+        width: 2.5,
+      });
+    }
     els.mainChartLegend.innerHTML = `
-      <span class="legend-item"><span class="legend-swatch" style="background:var(--series-purple);"></span>Normalised %MVC</span>
-      <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-green);"></span>True Muscle Activation</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:var(--series-purple);"></span>Normalised sEMG (%MVC)</span>
+      <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-green);"></span>True Neural Drive</span>
+      ${p.showEmd ? `<span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Muscle Force (+${p.emdMs || 55} ms EMD)</span>` : ''}
     `;
     yMin = 0;
     yMax = Math.max(110, Math.max(...activeSig) * 1.15);
@@ -537,6 +584,11 @@ bindControl(els.mains, 'input', () => { state.params.mains50HzMv = Number(els.ma
 bindControl(els.envMethod, 'change', () => { state.params.envelopeMethod = els.envMethod.value; });
 bindControl(els.envFc, 'input', () => { state.params.envelopeCutoffHz = Number(els.envFc.value); });
 bindControl(els.rmsMs, 'input', () => { state.params.rmsWindowMs = Number(els.rmsMs.value); });
+bindControl(els.showEmd, 'change', () => {
+  state.params.showEmd = els.showEmd.checked;
+  if (state.params.showEmd && state.stage < 6) state.stage = 6;
+});
+bindControl(els.emd, 'input', () => { state.params.emdMs = Number(els.emd.value); });
 bindControl(els.hp, 'input', () => { state.params.highpassHz = Number(els.hp.value); });
 bindControl(els.lp, 'input', () => { state.params.lowpassHz = Number(els.lp.value); });
 bindControl(els.notch, 'change', () => { state.params.applyNotch50Hz = els.notch.checked; });

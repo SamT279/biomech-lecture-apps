@@ -47,6 +47,7 @@ export function generateSyntheticCmj({
   targetJumpHeightM = 0.38,
   cmDepthM = 0.32,
   landingTuckM = 0.0,
+  landingDurationS = 0.17, // 0.07 s (stiff) to 0.34 s (compliant) — same net landing impulse m*v_land!
   sampleRate = 1000,
   noiseSdN = 1.2,
   seed = 2026,
@@ -161,17 +162,36 @@ export function generateSyntheticCmj({
     fz[i] = 0;
   }
 
-  // Landing phase: realistic forefoot + heel double-peak impact decaying to BW
+  // Landing phase: momentum-conserving double-peak impact where net landing impulse == m * vLand.
+  // Shorter landingDurationS (stiff) => higher peak Fz & loading rate for the exact same impulse!
   const vLand = Math.sqrt(disc);
-  const impactPeak = Math.min(5.2 * bw, bw * (2.2 + 0.55 * vLand));
+  const landDur = Math.max(0.065, Math.min(0.36, landingDurationS));
+  const targetLandNetImpulse = massKg * vLand; // N·s above BW
+  const iLandEnd = Math.min(n - 1, iLanding + Math.round(landDur * sampleRate));
+  const landShape = new Float64Array(n);
+  for (let i = iLanding; i <= iLandEnd && i < n; i++) {
+    const u = (i - iLanding) / Math.max(1, iLandEnd - iLanding);
+    // Forefoot initial spike (stronger on stiff landings) + main heel/absorption peak
+    const stiffWeight = Math.max(0, Math.min(1, (0.22 - landDur) / 0.15));
+    const p1 = (0.45 + 0.55 * stiffWeight) * Math.exp(-Math.pow((u - 0.14) / 0.085, 2));
+    const p2 = 0.95 * Math.exp(-Math.pow((u - 0.42) / 0.22, 2));
+    const taper = Math.sin(Math.PI * u);
+    landShape[i] = Math.max(0, (p1 + p2) * Math.pow(taper, 0.55));
+  }
+  const landArea = trapezoidArea(time, landShape, iLanding, iLandEnd) || 1;
+  const landScale = targetLandNetImpulse / landArea;
+
   for (let i = iLanding; i < n; i++) {
     const tL = (i - iLanding) * dt;
-    const peak1 = impactPeak * 0.65 * Math.exp(-Math.pow((tL - 0.028) / 0.016, 2));
-    const peak2 = impactPeak * 0.92 * Math.exp(-Math.pow((tL - 0.072) / 0.032, 2));
-    const settle = bw * (1 - Math.exp(-tL / 0.045));
-    const rebound = -0.22 * bw * Math.sin(Math.min(Math.PI, tL / 0.19 * Math.PI)) * Math.exp(-tL / 0.16);
-    const smoothReturn = tL > 0.22 ? Math.exp(-(tL - 0.22) / 0.09) : 1;
-    fz[i] = Math.max(0, settle + (peak1 + peak2 + rebound) * smoothReturn);
+    if (i <= iLandEnd) {
+      const ramp = Math.min(1, tL / Math.max(0.008, landDur * 0.09));
+      fz[i] = bw * ramp + landScale * landShape[i];
+    } else {
+      const postT = (i - iLandEnd) * dt;
+      // Gentle damped settle back to quiet standing BW
+      const settle = -0.10 * bw * Math.sin(Math.min(Math.PI, postT / 0.14 * Math.PI)) * Math.exp(-postT / 0.12);
+      fz[i] = Math.max(0, bw + settle);
+    }
   }
 
   // Add realistic sensor noise (smaller during airborne baseline, standard on loaded plate)
@@ -403,9 +423,24 @@ export function analyseCmj({
     if (fz[i] > peakPropulsiveForce) peakPropulsiveForce = fz[i];
   }
   let peakLandingForce = 0;
+  let peakLandingIdx = landingIdx;
   for (let i = landingIdx; i < n; i++) {
-    if (fz[i] > peakLandingForce) peakLandingForce = fz[i];
+    if (fz[i] > peakLandingForce) {
+      peakLandingForce = fz[i];
+      peakLandingIdx = i;
+    }
   }
+  const timeToPeakLand = Math.max(1 / sampleRate, time[peakLandingIdx] - time[landingIdx]);
+  const landingLoadingRateBwS = (peakLandingForce / bwUsed) / timeToPeakLand;
+  // Estimate net landing braking impulse (positive net force after landing until force drops back to BW)
+  let landEndIdx = Math.min(n - 1, peakLandingIdx + Math.round(0.25 * sampleRate));
+  for (let i = peakLandingIdx + 1; i < n; i++) {
+    if (fz[i] <= bwUsed) {
+      landEndIdx = i;
+      break;
+    }
+  }
+  const landingNetImpulse = trapezoidArea(time, netForce, landingIdx, landEndIdx);
 
   // 8. Phase definitions: Core (4 phases) & Advanced (6 phases — McMahon et al., 2018)
   const t0 = time[0];
@@ -479,6 +514,10 @@ export function analyseCmj({
       netImpulse,
       peakPropulsiveForce,
       peakLandingForce,
+      peakLandingBw: peakLandingForce / bwUsed,
+      landingLoadingRateBwS,
+      landingNetImpulse,
+      landingDurationMs: (time[landEndIdx] - time[landingIdx]) * 1000,
       unweightingDuration: tPeakNegVel - tOnset,
       brakingDuration: tLowestCom - tPeakNegVel,
       propulsionDuration: tTakeoff - tLowestCom,

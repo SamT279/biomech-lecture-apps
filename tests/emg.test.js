@@ -75,3 +75,11 @@ test('Full 6-stage sEMG pipeline recovers realistic %MVC burst levels despite DC
   assert.ok(out.metrics.peakPctMvc >= 60 && out.metrics.peakPctMvc <= 105, `Expected peak ~80% MVC, got ${out.metrics.peakPctMvc}`);
   assert.ok(out.metrics.snrDb > 15, `Expected clean SNR > 15 dB after bandpass, got ${out.metrics.snrDb}`);
 });
+
+test('Electromechanical Delay (EMD) shifts mechanical muscle force onset later than neural drive', () => {
+  const trial = generateSyntheticEmg({ emdMs: 70, sampleRate: 1000 });
+  const iEmgOnset = trial.trueActivationPct.findIndex((v) => v > 15);
+  const iForceOnset = trial.muscleForcePct.findIndex((v) => v > 15);
+  const lagMs = iForceOnset - iEmgOnset;
+  assert.ok(lagMs >= 70 && lagMs <= 140, `Expected mechanical force lag >= 70 ms, got ${lagMs} ms`);
+});

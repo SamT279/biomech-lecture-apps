@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stress–Strain, Tissue Loading &amp; MSK Injury Lab · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./tissue-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Tissue Mechanics &amp; Injury (L5)</div>
+          <h1 class="app-header__title">Stress–Strain, Tissue Loading &amp; MSK Injury Lab</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="Specimen and mechanical load controls">
+      <div class="control-section">
+        <h2 class="control-section__heading">Biological Tissue Specimen</h2>
+        <div class="control-group">
+          <label class="control-label" for="ctrl-tissue"><span>Tissue Material</span></label>
+          <select id="ctrl-tissue" class="select-input">
+            <option value="ligament">Ligament (ACL / Ankle ATFL — Ductile)</option>
+            <option value="bone">Cortical Bone (Femur / Tibia — Stiff &amp; Brittle)</option>
+            <option value="tendon">Tendon (Achilles / Patellar — Resilient)</option>
+            <option value="disc">Intervertebral Disc (Lumbar — Poisson Bulge)</option>
+          </select>
+          <div class="control-hint" id="tissue-character"></div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label"><span>Loading Mode</span></span>
+          <div class="mode-pills" role="group" aria-label="Mechanical load mode">
+            <button type="button" class="mode-pill" data-mode="tension" aria-pressed="true">Tension</button>
+            <button type="button" class="mode-pill" data-mode="compression" aria-pressed="false">Compression</button>
+            <button type="button" class="mode-pill" data-mode="shear" aria-pressed="false">Shear</button>
+            <button type="button" class="mode-pill" data-mode="bending" aria-pressed="false">Bending</button>
+            <button type="button" class="mode-pill" data-mode="torsion" aria-pressed="false">Torsion</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Applied Load &amp; Geometry (σ = F / A)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-force">
+            <span>Applied Load (F)</span>
+            <span class="control-value" id="val-force">950 N</span>
+          </label>
+          <input id="ctrl-force" type="range" min="0" max="2400" step="25" value="950">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-area">
+            <span>Cross-Sectional Area (A)</span>
+            <span class="control-value" id="val-area">45 mm²</span>
+          </label>
+          <input id="ctrl-area" type="range" min="20" max="100" step="1" value="45">
+          <div class="control-hint">Doubling cross-sectional area halves mechanical stress for the same applied force!</div>
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-unload" type="checkbox" checked>
+            <span>Show unloading hysteresis &amp; permanent set</span>
+          </label>
+        </div>
+
+        <div class="control-group advanced-only">
+          <label class="checkbox-row">
+            <input id="ctrl-compare" type="checkbox">
+            <span>Overlay Bone vs. Ligament comparison</span>
+          </label>
+          <div class="control-hint">Plots Cortical Bone and Ligament together on the same stress–strain axes.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Stress-strain plot and live tissue specimen">
+      <!-- Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="tissue-toolbar">
+          <div class="preset-strip" role="group" aria-label="Tissue loading lecture presets">
+            <span class="tissue-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="ligament-sprain" aria-pressed="true">1. Ankle Ligament Sprain (Plastic)</button>
+            <button type="button" class="preset-btn" data-preset="bone-bending" aria-pressed="false">2. Bone Bending Fracture</button>
+            <button type="button" class="preset-btn" data-preset="disc-poisson" aria-pressed="false">3. Lumbar Disc (Poisson Bulge)</button>
+            <button type="button" class="preset-btn" data-preset="tendon-ssc" aria-pressed="false">4. Achilles Tendon Resilience</button>
+            <button type="button" class="preset-btn" data-preset="bone-vs-lig" aria-pressed="false">5. Brittle Bone vs. Ductile Ligament</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label">Mechanical Stress (σ = F/A)</div>
+          <div class="kpi-card__value" id="kpi-stress">21.1 MPa</div>
+          <div class="kpi-card__sub" id="kpi-sf-sub">Safety factor: 1.80×</div>
+        </div>
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Axial Strain (ε = ΔL/L₀)</div>
+          <div class="kpi-card__value" id="kpi-strain">7.1%</div>
+          <div class="kpi-card__sub" id="kpi-trans-sub">Poisson transverse: −2.8%</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Material Regime</div>
+          <div class="kpi-card__value" id="kpi-modulus">360 MPa</div>
+          <div id="kpi-regime-tag" class="regime-tag regime-tag--good">Linear Elastic Region</div>
+        </div>
+        <div class="kpi-card kpi-card--purple advanced-only">
+          <div class="kpi-card__label">Toughness &amp; Permanent Set</div>
+          <div class="kpi-card__value" id="kpi-tough">4.4 MJ·m⁻³</div>
+          <div class="kpi-card__sub" id="kpi-set-sub">Permanent set: 0.0% · Resilience: 86%</div>
+        </div>
+      </div>
+
+      <!-- Visual Grid: Stress-Strain Curve + Animated Specimen Canvas -->
+      <div class="lab-visual-grid">
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title">Stress–Strain Curve (σ vs. ε)</h2>
+              <p class="card__subtitle">Slope = Young’s Modulus (E). Area under curve = Toughness (energy absorbed to failure).</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Loading Curve</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-purple);"></span>Unloading (Hysteresis)</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+            <canvas id="chart-ss" aria-label="Material stress versus strain curve"></canvas>
+          </div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title" id="spec-title">Live Specimen Deformation (Tension)</h2>
+              <p class="card__subtitle" id="spec-sub">Dashed outline shows undeformed dimensions (L₀) for Poisson comparison.</p>
+            </div>
+          </div>
+          <div class="specimen-wrap">
+            <canvas id="canvas-specimen" aria-label="Animated tissue specimen mechanical deformation"></canvas>
+          </div>
+          <div class="formula-row">
+            <span class="formula-chip">σ = F / A (MPa)</span>
+            <span class="formula-chip">ε = ΔL / L₀</span>
+            <span class="formula-chip">E = Δσ / Δε</span>
+            <span class="formula-chip">ν = −ε_trans / ε_axial</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Predict -> Reveal Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./tissue-app.js"></script>
+</body>
+</html>

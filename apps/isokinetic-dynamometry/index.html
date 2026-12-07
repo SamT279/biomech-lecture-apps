@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Isokinetic Dynamometry &amp; Torque–Velocity Explorer · CCCU Biomechanics</title>
+  <link rel="stylesheet" href="../../shared/css/tokens.css">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="./ikd-app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-header__brand">
+        <a class="app-header__back" href="../../index.html" aria-label="Back to CCCU Biomechanics Suite">← Suite</a>
+        <div class="app-header__title-wrap">
+          <div class="app-header__kicker">CCCU Biomechanics · Angular Kinetics &amp; Strength Testing</div>
+          <h1 class="app-header__title">Isokinetic Dynamometry (IKD) &amp; Torque–Velocity Explorer</h1>
+        </div>
+      </div>
+
+      <div class="app-header__actions">
+        <div class="segmented" role="group" aria-label="Pedagogical complexity level">
+          <button type="button" class="segmented__btn" data-level-btn="core" aria-pressed="true">Core (L5)</button>
+          <button type="button" class="segmented__btn" data-level-btn="advanced" aria-pressed="false">Advanced (L6/MSc)</button>
+        </div>
+        <button type="button" class="header-btn" data-action="toggle-projector" aria-pressed="false">Projector Mode</button>
+        <button type="button" class="header-btn" data-action="toggle-sidebar" aria-pressed="false">Hide Controls</button>
+        <a class="header-btn embed-only" data-action="open-fullscreen" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <!-- Left Sidebar -->
+    <aside class="card controls-panel" aria-label="Isokinetic dynamometer test settings">
+      <div class="control-section">
+        <h2 class="control-section__heading">Dynamometer Test Velocity</h2>
+        <div class="speed-pills" role="group" aria-label="Standard lab test speeds">
+          <button type="button" class="speed-pill" data-speed="60" aria-pressed="true">60°·s⁻¹</button>
+          <button type="button" class="speed-pill" data-speed="180" aria-pressed="false">180°·s⁻¹</button>
+          <button type="button" class="speed-pill" data-speed="300" aria-pressed="false">300°·s⁻¹</button>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-vel">
+            <span>Preset Angular Velocity</span>
+            <span class="control-value" id="val-vel">60°·s⁻¹</span>
+          </label>
+          <input id="ctrl-vel" type="range" min="30" max="300" step="10" value="60">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-grav" type="checkbox" checked>
+            <span>Gravity Compensation ON</span>
+          </label>
+          <div class="control-hint">Turn OFF to see how uncorrected shank weight distorts Quads, Hamstrings, and H:Q ratio!</div>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <h2 class="control-section__heading">Athlete Profile &amp; Asymmetry</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-quad">
+            <span>Quadriceps Strength</span>
+            <span class="control-value" id="val-quad">100%</span>
+          </label>
+          <input id="ctrl-quad" type="range" min="55" max="125" step="5" value="100">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-ham">
+            <span>Hamstrings Strength</span>
+            <span class="control-value" id="val-ham">100%</span>
+          </label>
+          <input id="ctrl-ham" type="range" min="55" max="125" step="5" value="100">
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-asym">
+            <span>Bilateral Limb Deficit (L vs R)</span>
+            <span class="control-value" id="val-asym">6%</span>
+          </label>
+          <input id="ctrl-asym" type="range" min="0" max="35" step="1" value="6">
+          <div class="control-hint">Evaluated against Sapega (1990) clinical thresholds (&lt;10%, 10–20%, &gt;20%).</div>
+        </div>
+      </div>
+
+      <div class="control-section advanced-only">
+        <h2 class="control-section__heading">Methodological Settings (Advanced)</h2>
+
+        <div class="control-group">
+          <label class="control-label" for="ctrl-mass">
+            <span>Athlete Body Mass</span>
+            <span class="control-value" id="val-mass">75 kg</span>
+          </label>
+          <input id="ctrl-mass" type="range" min="50" max="115" step="1" value="75">
+        </div>
+
+        <div class="control-group">
+          <label class="checkbox-row">
+            <input id="ctrl-load-range" type="checkbox" checked>
+            <span>Show acceleration / load-range window</span>
+          </label>
+          <div class="control-hint">Highlights where limb accelerates before reaching true constant isokinetic speed.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <section class="main-stage" aria-label="Isokinetic angle-torque plots and clinical ratios">
+      <!-- Presets -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="ikd-toolbar">
+          <div class="preset-strip" role="group" aria-label="IKD lecture presets">
+            <span class="ikd-toolbar__label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset="healthy-60" aria-pressed="true">1. Healthy 60°·s⁻¹</button>
+            <button type="button" class="preset-btn" data-preset="fast-180" aria-pressed="false">2. Fast 180°·s⁻¹ (Load Range)</button>
+            <button type="button" class="preset-btn" data-preset="grav-off" aria-pressed="false">3. Gravity Comp OFF Trap</button>
+            <button type="button" class="preset-btn" data-preset="acl-rehab" aria-pressed="false">4. Post-ACL Quad Deficit</button>
+            <button type="button" class="preset-btn" data-preset="ham-weak" aria-pressed="false">5. Hamstring Strain Risk</button>
+          </div>
+          <button type="button" id="btn-reset" class="btn btn--secondary btn--sm">Reset</button>
+        </div>
+      </div>
+
+      <!-- KPI Bar -->
+      <div class="kpi-grid" aria-live="polite">
+        <div class="kpi-card kpi-card--blue">
+          <div class="kpi-card__label">Quadriceps Peak Torque</div>
+          <div class="kpi-card__value" id="kpi-qpeak">229 N·m</div>
+          <div class="kpi-card__sub" id="kpi-qsub">3.05 N·m·kg⁻¹ · at 62°</div>
+        </div>
+        <div class="kpi-card kpi-card--vermilion">
+          <div class="kpi-card__label">Hamstrings Peak Torque</div>
+          <div class="kpi-card__value" id="kpi-hpeak">136 N·m</div>
+          <div class="kpi-card__sub" id="kpi-hsub">1.81 N·m·kg⁻¹ · at 39°</div>
+        </div>
+        <div class="kpi-card kpi-card--purple">
+          <div class="kpi-card__label">Conventional H : Q Ratio</div>
+          <div class="kpi-card__value" id="kpi-hq">0.59</div>
+          <div class="kpi-card__sub" id="kpi-hq-sub">Functional Hecc:Qcon = 0.85</div>
+        </div>
+        <div class="kpi-card kpi-card--green">
+          <div class="kpi-card__label">Bilateral Asymmetry (Sapega)</div>
+          <div class="kpi-card__value" id="kpi-asym">6%</div>
+          <div id="kpi-sapega-tag" class="sapega-badge sapega-badge--good">Normal (&lt;10%)</div>
+        </div>
+      </div>
+
+      <!-- Main Angle-Torque Chart -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 class="card__title">Knee Angle–Torque Profile (Extension &amp; Flexion)</h2>
+            <p class="card__subtitle">0° = full horizontal extension · 90° = seated flexion. Shaded band shows true constant-velocity load range.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-blue);"></span>Quads (Measured)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--series-vermilion);"></span>Hams (Measured)</span>
+            <span class="legend-item" id="legend-true-ref" hidden><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-green);"></span>True Gravity-Corrected</span>
+            <span class="legend-item advanced-only--flex"><span class="legend-swatch legend-swatch--dashed" style="color:var(--series-purple);"></span>Hams Eccentric</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-wrap--tall">
+          <canvas id="chart-angle-torque" aria-label="Isokinetic knee torque versus joint angle"></canvas>
+        </div>
+      </article>
+
+      <!-- Advanced Split: Hill Torque-Velocity Curve + Clinical Summary Table -->
+      <div class="adv-split advanced-only--grid advanced-only">
+        <article class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="card__title">Hill Torque–Velocity Curve (Eccentric → Concentric)</h2>
+              <p class="card__subtitle">Negative speed = eccentric; positive = concentric. Dot marks your current test speed.</p>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-tv" aria-label="Quadriceps peak torque versus angular velocity"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">Clinical &amp; Mechanical Output Summary</h2>
+              <p class="card__subtitle">Work = ∫ T dθ (J) · Mean Power = Work / t_rep (W) · Sapega (1990) guidelines.</p>
+            </div>
+          </div>
+          <table class="ikd-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="num">Quads (Ext)</th>
+                <th class="num">Hams (Flex)</th>
+              </tr>
+            </thead>
+            <tbody id="ikd-summary-body"></tbody>
+          </table>
+        </article>
+      </div>
+
+      <!-- Predict -> Reveal Prompt -->
+      <section class="prompt-card" aria-label="Classroom discussion prompt">
+        <div class="prompt-card__badge" id="prompt-badge">What to look for · Predict → Reveal</div>
+        <p class="prompt-card__question" id="prompt-question"></p>
+        <button type="button" id="btn-reveal-answer" class="btn btn--secondary btn--sm" aria-expanded="false" aria-controls="prompt-answer">Reveal explanation</button>
+        <div id="prompt-answer" class="prompt-card__answer" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="./ikd-app.js"></script>
+</body>
+</html>

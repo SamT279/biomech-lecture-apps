@@ -73,5 +73,50 @@
       "Sensitivity of range to speed vs. angle vs. height",
       "Optional aerodynamic drag comparison"
     ]
+  },
+  {
+    "id": "isokinetic-dynamometry",
+    "title": "Isokinetic Dynamometry (IKD) & Torque–Velocity Explorer",
+    "shortTitle": "Isokinetic Dynamometry",
+    "path": "apps/isokinetic-dynamometry/",
+    "status": "live",
+    "levels": ["Level 5", "Level 6", "MSc"],
+    "category": "Angular Kinetics & Strength",
+    "summary": "Explore seated knee extension & flexion torque across 60/180/300°·s⁻¹, Hill's torque–velocity curve, gravity-compensation pitfalls, H:Q ratios, and Sapega (1990) asymmetry thresholds.",
+    "highlights": [
+      "Gravity Compensation ON/OFF trap (H:Q ratio distortion)",
+      "Constant-velocity load-range & acceleration artefact",
+      "Conventional H:Q, Functional Hecc:Qcon & Sapega (1990) flags"
+    ]
+  },
+  {
+    "id": "cod-knee-loading",
+    "title": "Change of Direction (COD) Knee Loading & CMAS Simulator",
+    "shortTitle": "COD Knee Loading & CMAS",
+    "path": "apps/cod-knee-loading/",
+    "status": "live",
+    "levels": ["Level 5", "Level 6", "MSc"],
+    "category": "Applied Technique & ACL Risk",
+    "summary": "Manipulate approach speed, cut angle, penultimate braking, foot plant width, knee valgus, and trunk lean to visualise frontal-plane Knee Abduction Moment (KAM = F·r) and CMAS risk.",
+    "highlights": [
+      "Frontal-plane Free-Body Diagram showing GRF lever arm r",
+      "Penultimate (PFC) vs. Final Foot Contact (FFC) braking trace",
+      "Live CMAS score & Angle–Velocity Trade-Off curve"
+    ]
+  },
+  {
+    "id": "stress-strain-lab",
+    "title": "Stress–Strain, Tissue Loading & MSK Injury Lab",
+    "shortTitle": "Stress–Strain & Tissue Lab",
+    "path": "apps/stress-strain-lab/",
+    "status": "live",
+    "levels": ["Level 5", "Level 6"],
+    "category": "Tissue Mechanics & Injury",
+    "summary": "Load cortical bone, ligament, tendon, and lumbar intervertebral disc specimens under tension, compression, shear, bending, or torsion to explore Young's modulus, Poisson's ratio, yield, and hysteresis.",
+    "highlights": [
+      "Animated specimen deformation + Poisson lateral disc bulge",
+      "Unloading hysteresis loop & plastic permanent set (laxity)",
+      "Direct Brittle Bone vs. Ductile Ligament overlay comparison"
+    ]
   }
 ]
